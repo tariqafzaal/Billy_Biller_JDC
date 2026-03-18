@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Billy Biller JDC</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117;
+    --bg2: #161b27;
+    --bg3: #1e2538;
+    --card: #1a2035;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8eaf0;
+    --muted: #8892a4;
+    --accent: #4f7ef8;
+    --accent2: #6c8efb;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --pink: #ec4899;
+    --purple: #a855f7;
+    --teal: #14b8a6;
+    --cyan: #06b6d4;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; min-height: 100vh; }
+  
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  .logo-icon { width: 28px; height: 28px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .badge { background: rgba(79,126,248,0.15); color: var(--accent2); border: 1px solid rgba(79,126,248,0.25); border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 500; }
+
+  .main { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+  .hero { text-align: center; padding: 2.5rem 0 2rem; }
+  .hero h1 { font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+  .hero p { color: var(--muted); font-size: 14px; max-width: 480px; margin: 0 auto; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+  .card-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 1rem; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: 10px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(79,126,248,0.02);
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(79,126,248,0.06); }
+  .upload-zone input { display: none; }
+  .upload-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+  .upload-zone h3 { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .upload-zone p { color: var(--muted); font-size: 12px; }
+
+  /* Meter config */
+  .meter-input { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .meter-input label { font-size: 12px; color: var(--muted); min-width: 80px; }
+  .meter-input input, .meter-input select {
+    flex: 1; background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); padding: 6px 10px; font-size: 13px; outline: none;
+    transition: border 0.15s;
+  }
+  .meter-input input:focus, .meter-input select:focus { border-color: var(--accent); }
+
+  /* File list */
+  .file-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    background: var(--bg3); border-radius: 8px; margin-bottom: 6px; border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .file-item .fi-name { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-item .fi-status { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; white-space: nowrap; }
+  .status-pending { background: rgba(148,163,184,0.1); color: var(--muted); }
+  .status-processing { background: rgba(79,126,248,0.15); color: var(--accent2); }
+  .status-done { background: rgba(34,197,94,0.12); color: var(--green); }
+  .status-error { background: rgba(239,68,68,0.12); color: var(--red); }
+  .file-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 4px; border-radius: 4px; }
+  .file-del:hover { color: var(--red); background: rgba(239,68,68,0.1); }
+
+  /* Buttons */
+  .btn {
+    padding: 8px 18px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border2); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent2); background: rgba(79,126,248,0.05); }
+  .btn-green { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+  .btn-green:hover { background: rgba(34,197,94,0.25); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1rem; }
+
+  /* Progress */
+  .progress-bar { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin: 1rem 0; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+
+  /* Results table */
+  .results-wrap { overflow-x: auto; margin-top: 1.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 900px; }
+  th {
+    background: var(--bg3); color: var(--muted); text-align: left;
+    padding: 8px 10px; border-bottom: 1px solid var(--border); font-weight: 500; white-space: nowrap;
+  }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  tr.meter-header td { background: rgba(79,126,248,0.08); font-weight: 600; color: var(--accent2); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  tr.total-row td { background: var(--bg3); font-weight: 600; color: var(--text); border-top: 2px solid var(--border2); }
+  .money { color: var(--green); font-variant-numeric: tabular-nums; }
+  .kwh { color: var(--cyan); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Column color hints */
+  .col-pink { border-left: 2px solid var(--pink) !important; }
+  .col-purple { border-left: 2px solid var(--purple) !important; }
+  .col-green { border-left: 2px solid var(--green) !important; }
+  .col-blue { border-left: 2px solid var(--accent) !important; }
+  .col-black { border-left: 2px solid #888 !important; }
+  .col-teal { border-left: 2px solid var(--teal) !important; }
+
+  /* Log */
+  .log { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; max-height: 160px; overflow-y: auto; font-family: monospace; font-size: 11px; margin-top: 1rem; }
+  .log-entry { margin-bottom: 4px; }
+  .log-info { color: var(--accent2); }
+  .log-ok { color: var(--green); }
+  .log-err { color: var(--red); }
+  .log-warn { color: var(--amber); }
+
+  /* Meter tabs */
+  .meter-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .meter-tab { padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; transition: all 0.15s; }
+  .meter-tab.active { background: rgba(79,126,248,0.15); border-color: rgba(79,126,248,0.35); color: var(--accent2); }
+
+  .empty-state { text-align: center; padding: 3rem; color: var(--muted); }
+  .empty-state .es-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+
+  .step-hint { background: rgba(79,126,248,0.06); border: 1px solid rgba(79,126,248,0.15); border-radius: 8px; padding: 12px 16px; margin-bottom: 1.5rem; font-size: 13px; color: var(--muted); }
+  .step-hint strong { color: var(--accent2); }
+
+  /* Field mapping legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQECWAJYAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAJkAmYDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD9U6KKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAIZ5o7aF5JWCRouWY9AK/PP9oT9sTxB4s1y70bwbfSaL4et3MP2q2bE93/tbv4V/uha+x/2i9TudJ+CHjW7tGKzppsiqV6jd8rfoa/JyvOxdRxtGLPzXi7M6+G5MLRk4qSu2t+1jXh8Ya9b332uLW9Qjut27zluZPM3f726vq39mD9sHV38Q2XhTxzeNqFrdusFrqsv+ujkP3Vkb+JW/vda+O6fHI0MiujMsituVl/havPp1JU3dM/PMBmeJy+sqtKb81fRrsz9q6KwPBV9LqXg/Qb24/4+Liwglk/3mjDN/Ot+voeh/RUJKcVJdQooooLCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAxvFPhy18W+GtU0W8G61v7aS2kH+yy4r8lvih8M9Y+FPi+90LWLd43iZvJuNv7u4j/hkVq/YKuV8dfDnw58RdKFj4j0e21a3XlBMvzIfVWHK/hXLXo+1Stuj5TPcjjm9OLjLlnHZ9H5M/HuvTv2ffgxqPxk8dWdhDC66LbyLLf3e35I4v7u7+833Vr7di/YZ+FMN55502/kTdu+zyX0hj/+K/8AHq9m8LeENI8E6THpeh6bb6ZZR/dhto9q/U+prlp4R815vQ+SwHB9dVlLGSXKuiu7+XSxqW9tHaW8cMQCRxqEVR2AqzRRXqH6vawUUUUDCiuO+JXxP8PfCfw5JrXiG8FrbL8sca/NJM/91F7mvh74jft6eNPEFzLF4Ygt/DmndEkaNZrlh/tM3yr/AMBWsKlaFPSR4OY53g8r0rSvLstX/wAA/RKivyjj/al+Kkc/mL401Jm/uMysv/fO2vXfhj+334j0i7ht/GljDrenltrXVoghuU/2tv3W/wDHaxji6bdnoeJh+MMBWnyzUoebtb8Gz7/ornPBPjXR/iB4cttb0K9S+0+5X5ZF+8D3Vh2YeldHXYmmro+2hONSKnB3TCiiimWFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABVa6uorO3luJ3EcMal3Y9gKs15l+0jqs2i/A3xpd27FZl06SNWHbf8n/ALNUyfKmznxFVUKM6r+ym/uVz87P2g/jHefGP4g32pNI66TbSNBp1ru+VIlb723+833mrzGiivnpScndn82YivUxNWVaq7yk7sKKKKk5z3T9kr42XXwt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" style="height:36px;width:36px;object-fit:contain;border-radius:4px;">
+    Billy Biller JDC
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span class="badge">AI-Powered</span>
+    <span style="color:var(--muted);font-size:12px;">PSE&G / Multi-Meter</span>
+  </div>
+</header>
+
+<div class="main">
+  <div class="hero">
+    <h1>Billy Biller JDC</h1>
+    <p>Upload PDF bills for multiple meters. AI extracts all charge data and exports a 12-month Excel tracking sheet.</p>
+  </div>
+
+
+  <!-- API Key Bar -->
+  <div style="display:none;">
+  <div style="background:var(--bg2);border:1px solid rgba(79,126,248,0.3);border-radius:10px;padding:14px 18px;margin-bottom:1.5rem;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <span style="font-size:18px;">&#128273;</span>
+    <div style="flex:1;min-width:220px;">
+      <div style="font-size:11px;font-weight:600;color:var(--accent2);margin-bottom:5px;">ANTHROPIC API KEY <span style="color:var(--red);font-weight:400;">required to analyze bills</span></div>
+      <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." oninput="updateKeyStatus()" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;color:var(--text);padding:7px 12px;font-size:13px;font-family:monospace;outline:none;">
+    </div>
+    <div style="font-size:11px;color:var(--muted);line-height:1.6;">
+      Get your key at <a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:var(--accent2);">console.anthropic.com</a><br>Stays in your browser only.
+    </div>
+    <div id="api-key-status" style="font-size:12px;padding:4px 10px;border-radius:6px;background:rgba(239,68,68,0.1);color:var(--red);white-space:nowrap;">Not set</div>
+  </div>
+
+  </div>
+  <div class="step-hint">
+    <strong>How it works:</strong> Configure your meters → Upload PDFs → Click Analyze → Download Excel. Each meter gets its own sheet in the workbook.
+  </div>
+
+  <div class="grid-2">
+    <!-- LEFT: Meter Config + Upload -->
+    <div>
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-title"><span class="dot" style="background:var(--accent)"></span>Meter Configuration</div>
+        <div id="meter-configs">
+          <div class="meter-config" data-meter="0">
+            <div class="meter-input"><label>Meter Name</label><input type="text" placeholder="Electric Meter #1" value="Electric Meter #1"></div>
+            <div class="meter-input"><label>Meter #</label><input type="text" placeholder="316010595"></div>
+            <div class="meter-input"><label>Account #</label><input type="text" placeholder="7340353607"></div>
+            <div class="meter-input"><label>Provider</label><input type="text" placeholder="PSE&G"></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-outline btn-sm" onclick="addMeter()">+ Add Meter</button>
+          <button class="btn btn-outline btn-sm" onclick="removeMeter()">− Remove Last</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Upload Bills</div>
+        <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+          <input type="file" id="file-input" accept=".pdf" multiple onchange="handleFiles(this.files)">
+          <div class="upload-icon">📄</div>
+          <h3>Drop PDF bills here</h3>
+          <p>or click to browse — multiple files supported</p>
+        </div>
+        <div id="file-list" style="margin-top:1rem;"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="analyze-btn" onclick="analyzeAll()" disabled>
+            ⚡ Analyze Bills
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="clearAll()">Clear All</button>
+        </div>
+        <div class="progress-bar" id="progress-wrap" style="display:none;">
+          <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Log + Legend -->
+    <div>
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-title"><span class="dot" style="background:var(--green)"></span>Column Mapping</div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--muted)"></div>Billing Date</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>Actual Reading</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>Usage kWh</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Demand kW</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--pink)"></div>Delivery Charges</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div>Commodity Charges</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Delivery Demand</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Commodity Demand</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#888"></div>Fixed Customer</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div>Total Electric</div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px;">
+          Mapped from bill color codes: pink=delivery, purple=kWh commodity, green=demand, blue=capacity, black=supply total
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Processing Log</div>
+        <div class="log" id="log">
+          <div class="log-entry log-info">Ready. Upload PDFs and click Analyze.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1rem;">
+        <div class="card-title"><span class="dot" style="background:var(--teal)"></span>Summary Stats</div>
+        <div id="summary-stats" style="color:var(--muted);font-size:13px;">No data yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Section -->
+  <div id="results-section" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <h2 style="font-size:16px;font-weight:600;">Extracted Data</h2>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-green" onclick="exportExcel()">📥 Download Excel</button>
+        <button class="btn btn-outline btn-sm" onclick="clearResults()">Clear Results</button>
+      </div>
+    </div>
+    <div class="meter-tabs" id="meter-tabs"></div>
+    <div class="card">
+      <div class="results-wrap">
+        <table id="results-table">
+          <thead id="table-head"></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="empty-results" class="empty-state">
+    <div class="es-icon">📊</div>
+    <div>Extracted data will appear here after analysis</div>
+  </div>
+
+  <!-- ═══════════════════════ GAS SECTION ═══════════════════════ -->
+  <div style="margin:3rem 0 1.5rem;display:flex;align-items:center;gap:1rem;">
+    <div style="flex:1;height:1px;background:var(--border);"></div>
+    <div style="display:flex;align-items:center;gap:8px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);border-radius:20px;padding:6px 16px;">
+      <span style="font-size:16px;">🔥</span>
+      <span style="font-size:13px;font-weight:600;color:var(--amber);">Natural Gas Bill Analyzer</span>
+    </div>
+    <div style="flex:1;height:1px;background:var(--border);"></div>
+  </div>
+
+  <div class="step-hint" style="border-color:rgba(245,158,11,0.2);background:rgba(245,158,11,0.04);">
+    <strong style="color:var(--amber);">Gas Bills:</strong> Upload PSE&G gas PDFs. Extracts Therms, delivery charges, commodity charges, fixed customer charge, and total — matching your Natural Gas Meter Excel template.
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Gas Meter Configuration</div>
+        <div id="gas-meter-configs">
+          <div class="gas-meter-config" data-meter="0">
+            <div class="meter-input"><label>Meter Name</label><input type="text" placeholder="Natural Gas Meter #1" value="Natural Gas Meter #1"></div>
+            <div class="meter-input"><label>Meter #</label><input type="text" placeholder="2807028"></div>
+            <div class="meter-input"><label>Account #</label><input type="text" placeholder=""></div>
+            <div class="meter-input"><label>Provider</label><input type="text" placeholder="PSE&G"></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-outline btn-sm" onclick="addGasMeter()">+ Add Gas Meter</button>
+          <button class="btn btn-outline btn-sm" onclick="removeGasMeter()">- Remove Last</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Upload Gas Bills</div>
+        <div class="upload-zone" id="gas-drop-zone" onclick="document.getElementById('gas-file-input').click()" style="border-color:rgba(245,158,11,0.35);">
+          <input type="file" id="gas-file-input" accept=".pdf" multiple onchange="handleGasFiles(this.files)">
+          <div class="upload-icon">🔥</div>
+          <h3>Drop Gas PDF bills here</h3>
+          <p>or click to browse — multiple files supported</p>
+        </div>
+        <div id="gas-file-list" style="margin-top:1rem;"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="gas-analyze-btn" onclick="analyzeGasAll()" disabled style="background:var(--amber);color:#000;">
+            🔥 Analyze Gas Bills
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="clearGasAll()">Clear All</button>
+        </div>
+        <div class="progress-bar" id="gas-progress-wrap" style="display:none;">
+          <div class="progress-fill" id="gas-progress-fill" style="width:0%;background:var(--amber);"></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Gas Column Mapping</div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--muted)"></div>Billing Date</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>Actual Reading</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>Therms Used</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Gas Delivery Charges</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div>Gas Commodity Charges</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#888"></div>Fixed Customer Charge</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Gas Total Checksum</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div>Cost / Therm</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--muted)"></div>BTU</div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px;">Matches Natural Gas Meter Excel template columns exactly</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Gas Processing Log</div>
+        <div class="log" id="gas-log">
+          <div class="log-entry log-info">Ready. Upload gas PDFs and click Analyze.</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:1rem;">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Gas Summary Stats</div>
+        <div id="gas-summary-stats" style="color:var(--muted);font-size:13px;">No data yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="gas-results-section" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <h2 style="font-size:16px;font-weight:600;">Gas Extracted Data</h2>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="exportGasExcel()" style="background:rgba(245,158,11,0.15);color:var(--amber);border:1px solid rgba(245,158,11,0.3);">📥 Download Gas Excel</button>
+        <button class="btn btn-outline btn-sm" onclick="clearGasResults()">Clear Results</button>
+      </div>
+    </div>
+    <div class="meter-tabs" id="gas-meter-tabs"></div>
+    <div class="card">
+      <div class="results-wrap">
+        <table id="gas-results-table">
+          <thead id="gas-table-head"></thead>
+          <tbody id="gas-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="gas-empty-results" class="empty-state">
+    <div class="es-icon">🔥</div>
+    <div>Gas extracted data will appear here after analysis</div>
+  </div>
+
+</div>
+
+<script>
+function getApiKey() {
+  return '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';
+}
+function updateKeyStatus() {
+  const key = getApiKey();
+  const el = document.getElementById('api-key-status');
+  if (key.startsWith('sk-ant-') && key.length > 20) {
+    el.style.background = 'rgba(34,197,94,0.1)';
+    el.style.color = 'var(--green)';
+    el.textContent = 'Key set';
+  } else if (key.length > 0) {
+    el.style.background = 'rgba(245,158,11,0.1)';
+    el.style.color = 'var(--amber)';
+    el.textContent = 'Invalid format';
+  } else {
+    el.style.background = 'rgba(239,68,68,0.1)';
+    el.style.color = 'var(--red)';
+    el.textContent = 'Not set';
+  }
+}
+
+let files = [];
+let results = {}; // meter_name -> array of bill rows
+let meterCount = 1;
+
+// ── Drag & Drop ──────────────────────────────────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag'); handleFiles(e.dataTransfer.files); });
+
+function handleFiles(fl) {
+  for (const f of fl) {
+    if (f.type !== 'application/pdf') { log('warn', `Skipped non-PDF: ${f.name}`); continue; }
+    if (files.find(x => x.name === f.name)) continue;
+    files.push({ file: f, name: f.name, status: 'pending', assigned_meter: 0 });
+  }
+  renderFileList();
+  document.getElementById('analyze-btn').disabled = files.length === 0;
+}
+
+function renderFileList() {
+  const el = document.getElementById('file-list');
+  if (files.length === 0) { el.innerHTML = ''; return; }
+  const meters = getMeterConfigs();
+  el.innerHTML = files.map((f, i) => `
+    <div class="file-item" id="fi-${i}">
+      <span style="font-size:16px;">📄</span>
+      <span class="fi-name" title="${f.name}">${f.name}</span>
+      <select style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:3px 6px;font-size:11px;" onchange="files[${i}].assigned_meter=parseInt(this.value)">
+        ${meters.map((m,mi)=>`<option value="${mi}" ${f.assigned_meter===mi?'selected':''}>${m.name}</option>`).join('')}
+      </select>
+      <span class="fi-status status-${f.status}">${f.status}</span>
+      <button class="file-del" onclick="removeFile(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeFile(i) { files.splice(i, 1); renderFileList(); document.getElementById('analyze-btn').disabled = files.length === 0; }
+function clearAll() { files = []; renderFileList(); document.getElementById('analyze-btn').disabled = true; }
+
+// ── Meter Config ─────────────────────────────────────────────────────────────
+function getMeterConfigs() {
+  const configs = [];
+  document.querySelectorAll('.meter-config').forEach(el => {
+    const inputs = el.querySelectorAll('input');
+    configs.push({ name: inputs[0].value || `Meter ${configs.length+1}`, meter_num: inputs[1].value, account: inputs[2].value, provider: inputs[3].value });
+  });
+  return configs;
+}
+
+function addMeter() {
+  meterCount++;
+  const div = document.createElement('div');
+  div.className = 'meter-config';
+  div.dataset.meter = meterCount - 1;
+  div.innerHTML = `
+    <div style="border-top:1px solid var(--border);margin:12px 0 10px;padding-top:10px;font-size:11px;color:var(--muted);font-weight:600;">METER ${meterCount}</div>
+    <div class="meter-input"><label>Meter Name</label><input type="text" placeholder="Electric Meter #${meterCount}" value="Electric Meter #${meterCount}"></div>
+    <div class="meter-input"><label>Meter #</label><input type="text" placeholder=""></div>
+    <div class="meter-input"><label>Account #</label><input type="text" placeholder=""></div>
+    <div class="meter-input"><label>Provider</label><input type="text" placeholder="PSE&G"></div>
+  `;
+  document.getElementById('meter-configs').appendChild(div);
+  renderFileList();
+}
+
+function removeMeter() {
+  if (meterCount <= 1) return;
+  const configs = document.getElementById('meter-configs');
+  configs.removeChild(configs.lastElementChild);
+  meterCount--;
+  renderFileList();
+}
+
+// ── Logging ──────────────────────────────────────────────────────────────────
+function log(type, msg) {
+  const el = document.getElementById('log');
+  const d = document.createElement('div');
+  d.className = `log-entry log-${type}`;
+  d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ── Analysis ─────────────────────────────────────────────────────────────────
+async function analyzeAll() {
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true;
+  const prog = document.getElementById('progress-wrap');
+  const fill = document.getElementById('progress-fill');
+  prog.style.display = 'block';
+  results = {};
+
+  const meters = getMeterConfigs();
+  let done = 0;
+
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    f.status = 'processing';
+    renderFileList();
+    log('info', `Processing: ${f.name}`);
+
+    try {
+      const b64 = await toBase64(f.file);
+      const meterCfg = meters[f.assigned_meter] || meters[0];
+      const data = await extractBillData(b64, meterCfg);
+
+      if (!results[meterCfg.name]) results[meterCfg.name] = { meter: meterCfg, rows: [] };
+      results[meterCfg.name].rows.push(data);
+      f.status = 'done';
+      log('ok', `✓ Extracted ${f.name}: ${data.usage_kwh} kWh, Total $${data.total_electric}`);
+    } catch (err) {
+      f.status = 'error';
+      log('err', `✗ Failed ${f.name}: ${err.message}`);
+    }
+
+    done++;
+    fill.style.width = `${(done / files.length) * 100}%`;
+    renderFileList();
+  }
+
+  // Sort rows by billing date within each meter
+  for (const key in results) {
+    results[key].rows.sort((a, b) => new Date(a.billing_date) - new Date(b.billing_date));
+  }
+
+  btn.disabled = false;
+  renderResults();
+  renderSummary();
+  log('ok', `Done. ${done} bills processed across ${Object.keys(results).length} meter(s).`);
+}
+
+function toBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = () => rej(new Error('Read failed'));
+    r.readAsDataURL(file);
+  });
+}
+
+async function extractBillData(base64Pdf, meterCfg) {
+  const prompt = `You are an expert at extracting data from electric utility bills. Extract ALL the following fields from this PSE&G (or similar utility) electric bill. Return ONLY a valid JSON object, no other text.
+
+Required fields:
+- billing_date: billing period start date (format: MM/DD/YYYY)
+- actual_reading: the billing period END date — the LATER/newer meter reading date shown on the bill (format: MM/DD/YYYY)
+- billing_period_end: same as actual_reading, the billing period end date (format: MM/DD/YYYY)
+- usage_kwh: total kWh used in the billing period (numeric)
+- demand_kw: demand in kW (Annual Demand kW or similar, numeric)
+- electric_delivery_charges: sum of delivery charges EXCLUDING demand charges AND excluding fixed customer charges (kWh charges + societal benefits ONLY, do NOT include monthly service charge here, numeric dollar amount)
+- fixed_customer_charges: the monthly service charge / fixed monthly charge (numeric dollar amount)
+- electric_commodity_charges: cost of electric supplied (kWh x rate, the main energy cost from the supplier, numeric dollar amount)
+- electric_delivery_demand_charges: delivery demand charge (Annual Demand kW x rate, numeric dollar amount)
+- electric_commodity_demand_charges: supply capacity charges (Generation kW + Transmission kW charges combined, numeric dollar amount)
+- fixed_customer_charges: any fixed monthly customer charges not already counted (numeric dollar amount, 0 if none)
+- total_electric_delivery: total electric delivery charges subtotal (numeric dollar amount)
+- total_electric_supply: total electric supply charges subtotal (numeric dollar amount)
+- total_electric_charges: grand total electric charges (numeric dollar amount)
+- days: number of days in billing period (numeric)
+- billing_period_end: billing period end date (format: MM/DD/YYYY)
+
+Meter info for context: Meter #${meterCfg.meter_num}, Account #${meterCfg.account}
+
+IMPORTANT: Return ONLY the JSON object. If a field is not found, use 0. Example:
+{"billing_date":"01/29/2025","actual_reading":12213,"usage_kwh":122,"demand_kw":0.200,...}`;
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': getApiKey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64Pdf } },
+          { type: 'text', text: prompt }
+        ]
+      }]
+    })
+  });
+
+  if (!resp.ok) { const e = await resp.text(); throw new Error(`API error ${resp.status}: ${e}`); }
+  const out = await resp.json();
+  const text = out.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  const clean = text.replace(/```json|```/g, '').trim();
+  const json = JSON.parse(clean);
+  return json;
+}
+
+// ── Render Results ────────────────────────────────────────────────────────────
+function renderResults() {
+  const keys = Object.keys(results);
+  if (keys.length === 0) {
+    document.getElementById('results-section').style.display = 'none';
+    document.getElementById('empty-results').style.display = 'block';
+    return;
+  }
+  document.getElementById('results-section').style.display = 'block';
+  document.getElementById('empty-results').style.display = 'none';
+
+  // Tabs
+  const tabs = document.getElementById('meter-tabs');
+  tabs.innerHTML = keys.map((k, i) => `<button class="meter-tab ${i===0?'active':''}" onclick="showMeterTab('${k}',this)">${k}</button>`).join('');
+
+  showMeterTab(keys[0]);
+}
+
+function showMeterTab(meterName, btn) {
+  document.querySelectorAll('.meter-tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const m = results[meterName];
+  if (!m) return;
+
+  const cols = [
+    { key: 'billing_date', label: 'Billing Period Start', cls: '' },
+    { key: 'actual_reading', label: 'Billing End Date', cls: 'col-pink' },
+    { key: 'usage_kwh', label: 'Usage kWh', cls: 'col-pink' },
+    { key: 'demand_kw', label: 'Demand kW', cls: 'col-pink' },
+    { key: 'electric_delivery_charges', label: 'Electric Delivery Charges', cls: 'col-pink' },
+    { key: 'electric_commodity_charges', label: 'Electric Commodity Charges', cls: 'col-purple' },
+    { key: 'electric_delivery_demand_charges', label: 'Elec. Delivery Demand', cls: 'col-green' },
+    { key: 'electric_commodity_demand_charges', label: 'Elec. Commodity Demand', cls: 'col-blue' },
+    { key: 'fixed_customer_charges', label: 'Fixed Customer Charges', cls: 'col-black' },
+    { key: 'total_electric_charges', label: 'Total Electric Checksum', cls: 'col-teal' },
+    { key: 'cost_per_kwh', label: 'Cost / kWh', cls: '' },
+    { key: 'days', label: 'Days', cls: '' },
+  ];
+
+  const head = document.getElementById('table-head');
+  head.innerHTML = `<tr>${cols.map(c => `<th class="${c.cls}">${c.label}</th>`).join('')}</tr>`;
+
+  const body = document.getElementById('table-body');
+  let rows = '';
+  const totals = {};
+  cols.forEach(c => totals[c.key] = 0);
+
+  m.rows.forEach(row => {
+    const cpk = row.usage_kwh > 0 ? (row.total_electric_charges / row.usage_kwh).toFixed(4) : '–';
+    row.cost_per_kwh = cpk;
+    rows += `<tr>
+      ${cols.map(c => {
+        const v = row[c.key];
+        let disp = v;
+        if (['electric_delivery_charges','electric_commodity_charges','electric_delivery_demand_charges',
+             'electric_commodity_demand_charges','fixed_customer_charges','total_electric_charges'].includes(c.key)) {
+          disp = `<span class="money">$${parseFloat(v||0).toFixed(2)}</span>`;
+        } else if (c.key === 'usage_kwh') {
+          disp = `<span class="kwh">${v}</span>`;
+        } else if (c.key === 'cost_per_kwh') {
+          disp = `<span class="num">${v}</span>`;
+        }
+        return `<td class="${c.cls}">${disp}</td>`;
+      }).join('')}
+    </tr>`;
+
+    ['electric_delivery_charges','electric_commodity_charges','electric_delivery_demand_charges',
+     'electric_commodity_demand_charges','fixed_customer_charges','total_electric_charges','usage_kwh','days'].forEach(k => {
+      totals[k] = (totals[k] || 0) + parseFloat(row[k] || 0);
+    });
+  });
+
+  // Totals row
+  rows += `<tr class="total-row"><td>TOTALS (${m.rows.length} bills)</td>
+    <td>–</td>
+    <td class="kwh col-pink">${totals.usage_kwh.toFixed(0)}</td>
+    <td>–</td>
+    <td class="money col-pink">$${totals.electric_delivery_charges.toFixed(2)}</td>
+    <td class="money col-purple">$${totals.electric_commodity_charges.toFixed(2)}</td>
+    <td class="money col-green">$${totals.electric_delivery_demand_charges.toFixed(2)}</td>
+    <td class="money col-blue">$${totals.electric_commodity_demand_charges.toFixed(2)}</td>
+    <td class="money col-black">$${totals.fixed_customer_charges.toFixed(2)}</td>
+    <td class="money col-teal">$${totals.total_electric_charges.toFixed(2)}</td>
+    <td>${totals.usage_kwh > 0 ? '$'+(totals.total_electric_charges/totals.usage_kwh).toFixed(4) : '–'}</td>
+    <td>${totals.days.toFixed(0)}</td>
+  </tr>`;
+
+  body.innerHTML = rows;
+}
+
+function renderSummary() {
+  const keys = Object.keys(results);
+  let total_kwh = 0, total_cost = 0, total_bills = 0;
+  keys.forEach(k => {
+    results[k].rows.forEach(r => {
+      total_kwh += parseFloat(r.usage_kwh || 0);
+      total_cost += parseFloat(r.total_electric_charges || 0);
+      total_bills++;
+    });
+  });
+  document.getElementById('summary-stats').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="background:var(--bg3);border-radius:8px;padding:10px;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Total Bills</div>
+        <div style="font-size:20px;font-weight:600;color:var(--text)">${total_bills}</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:8px;padding:10px;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Total kWh</div>
+        <div style="font-size:20px;font-weight:600;color:var(--cyan)">${total_kwh.toFixed(0)}</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:8px;padding:10px;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Total Cost</div>
+        <div style="font-size:20px;font-weight:600;color:var(--green)">$${total_cost.toFixed(2)}</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:8px;padding:10px;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Avg Cost/kWh</div>
+        <div style="font-size:20px;font-weight:600;color:var(--accent2)">${total_kwh > 0 ? '$'+(total_cost/total_kwh).toFixed(4) : '–'}</div>
+      </div>
+    </div>
+  `;
+}
+
+function clearResults() {
+  results = {};
+  document.getElementById('results-section').style.display = 'none';
+  document.getElementById('empty-results').style.display = 'block';
+  document.getElementById('summary-stats').innerHTML = 'No data yet.';
+}
+
+// ── Excel Export ──────────────────────────────────────────────────────────────
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+
+  const colHeaders = [
+    'Billing Period\nStart Date',
+    'Billing End Date',
+    'Usage kWh',
+    'Demand\nkW',
+    'Electric\nDelivery\nCharges',
+    'Electric\nCommodity\nCharges',
+    'Electric\nDelivery\nDemand\nCharges',
+    'Electric\nCommodity\nDemand\nCharges',
+    'Fixed\nCustomer\nCharges',
+    'Total Electric\nChecksum',
+    'Cost / kWh',
+    'Days',
+    'Load\nFactor',
+    'BTU'
+  ];
+
+  const colKeys = [
+    'billing_date','actual_reading','usage_kwh','demand_kw',
+    'electric_delivery_charges','electric_commodity_charges',
+    'electric_delivery_demand_charges','electric_commodity_demand_charges',
+    'fixed_customer_charges','total_electric_charges','cost_per_kwh','days'
+  ];
+
+  const moneyFmt = '"$"#,##0.00';
+  const numFmt = '#,##0.00';
+  const cpkFmt = '"$"#,##0.0000';
+
+  Object.entries(results).forEach(([meterName, mData]) => {
+    const ws_data = [];
+
+    // Header rows (rows 1-4: Provider, Account, Meter info)
+    const m = mData.meter;
+    ws_data.push(['Provider:', m.provider, '', '', '', '', 'ELECTRIC METER', '', '', '', '', '', '', meterName]);
+    ws_data.push(['Account #:', m.account, '', '', '', '', 'Meter #:', m.meter_num]);
+    ws_data.push([]);
+    ws_data.push(colHeaders);
+
+    // Data rows
+    mData.rows.forEach(row => {
+      const cpk = row.usage_kwh > 0 ? parseFloat(row.total_electric_charges) / parseFloat(row.usage_kwh) : 0;
+      const lf = row.demand_kw > 0 ? (parseFloat(row.usage_kwh) / (parseFloat(row.demand_kw) * parseFloat(row.days) * 24)) : 0;
+      const btu = parseFloat(row.usage_kwh) * 3412;
+      ws_data.push([
+        row.billing_date,
+        row.actual_reading || '',
+        parseFloat(row.usage_kwh) || 0,
+        parseFloat(row.usage_kwh) || 0,
+        parseFloat(row.demand_kw) || 0,
+        parseFloat(row.electric_delivery_charges) || 0,
+        parseFloat(row.electric_commodity_charges) || 0,
+        parseFloat(row.electric_delivery_demand_charges) || 0,
+        parseFloat(row.electric_commodity_demand_charges) || 0,
+        parseFloat(row.fixed_customer_charges) || 0,
+        parseFloat(row.total_electric_charges) || 0,
+        parseFloat(cpk.toFixed(6)),
+        parseFloat(row.days) || 0,
+        parseFloat(lf.toFixed(4)),
+        Math.round(btu)
+      ]);
+    });
+
+    // Totals row
+    const dataStart = 5; // 1-indexed row where data begins
+    const dataEnd = dataStart + mData.rows.length - 1;
+    ws_data.push([
+      'TOTALS',
+      '', // actual reading (end date) - no sum
+      { f: `SUM(C${dataStart}:C${dataEnd})` },
+      '', // demand
+      { f: `SUM(E${dataStart}:E${dataEnd})` },
+      { f: `SUM(F${dataStart}:F${dataEnd})` },
+      { f: `SUM(G${dataStart}:G${dataEnd})` },
+      { f: `SUM(H${dataStart}:H${dataEnd})` },
+      { f: `SUM(I${dataStart}:I${dataEnd})` },
+      { f: `SUM(J${dataStart}:J${dataEnd})` },
+      { f: `IF(C${dataEnd+1}>0,J${dataEnd+1}/C${dataEnd+1},0)` },
+      { f: `SUM(L${dataStart}:L${dataEnd})` },
+      '',
+      { f: `SUM(N${dataStart}:N${dataEnd})` }
+    ]);
+
+    const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+    // Column widths
+    ws['!cols'] = [
+      {wch:18},{wch:14},{wch:10},{wch:10},{wch:14},{wch:14},{wch:14},{wch:14},{wch:12},{wch:14},{wch:10},{wch:6},{wch:10},{wch:12}
+    ];
+
+    // Apply number formats to data rows + totals
+    const allRows = mData.rows.length + 1; // +1 for totals
+    for (let r = 4; r < 4 + allRows; r++) { // 0-indexed: row 4 = row 5 in sheet
+      const cellRefs = {
+        E: moneyFmt, F: moneyFmt, G: moneyFmt, H: moneyFmt, I: moneyFmt, J: moneyFmt,
+        C: '#,##0', D: '#,##0.000', K: cpkFmt, L: '#,##0', M: '0.0000', N: '#,##0'
+      };
+      Object.entries(cellRefs).forEach(([col, fmt]) => {
+        const ref = col + (r + 1);
+        if (ws[ref]) ws[ref].z = fmt;
+      });
+    }
+
+    // Style header row (row index 3 = row 4)
+    const headerRow = 3;
+    for (let c = 0; c < 14; c++) {
+      const ref = XLSX.utils.encode_cell({ r: headerRow, c });
+      if (!ws[ref]) ws[ref] = { v: colHeaders[c] || '', t: 's' };
+      ws[ref].s = {
+        font: { bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: '1F3864' } },
+        alignment: { wrapText: true, horizontal: 'center', vertical: 'center' }
+      };
+    }
+
+    // Color-code data columns (matching bill color coding)
+    const colColors = {
+      4: 'F4C0D1', // E - delivery - pink
+      5: 'CFC4F6', // F - commodity - purple
+      6: 'C0DD97', // G - delivery demand - green
+      7: 'B5D4F4', // H - commodity demand - blue
+      8: 'D3D1C7', // I - fixed - gray
+      9: '9FE1CB', // J - total - teal
+    };
+
+    mData.rows.forEach((_, ri) => {
+      Object.entries(colColors).forEach(([ci, color]) => {
+        const ref = XLSX.utils.encode_cell({ r: headerRow + 1 + ri, c: parseInt(ci) });
+        if (ws[ref]) { ws[ref].s = ws[ref].s || {}; ws[ref].s.fill = { fgColor: { rgb: color } }; }
+      });
+    });
+
+    const safeSheetName = meterName.slice(0, 31).replace(/[\\/*?[\]]/g, '-');
+    XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+  });
+
+  // Summary sheet
+  const sumData = [['Meter', 'Bills', 'Total kWh', 'Total Cost', 'Avg Cost/kWh']];
+  Object.entries(results).forEach(([name, m]) => {
+    const tkwh = m.rows.reduce((a, r) => a + parseFloat(r.usage_kwh || 0), 0);
+    const tcost = m.rows.reduce((a, r) => a + parseFloat(r.total_electric_charges || 0), 0);
+    sumData.push([name, m.rows.length, tkwh, tcost, tkwh > 0 ? tcost/tkwh : 0]);
+  });
+  const sumWs = XLSX.utils.aoa_to_sheet(sumData);
+  sumWs['!cols'] = [{wch:20},{wch:8},{wch:12},{wch:12},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, sumWs, 'Summary');
+
+  XLSX.writeFile(wb, `ESI_Bill_Analysis_${new Date().toISOString().slice(0,10)}.xlsx`);
+  log('ok', 'Excel file downloaded successfully.');
+}
+
+// ══════════════════════════════════════════════════════════════
+// GAS SECTION JS
+// ══════════════════════════════════════════════════════════════
+let gasFiles = [];
+let gasResults = {};
+let gasMeterCount = 1;
+
+const gasDropZone = document.getElementById('gas-drop-zone');
+gasDropZone.addEventListener('dragover', e => { e.preventDefault(); gasDropZone.classList.add('drag'); });
+gasDropZone.addEventListener('dragleave', () => gasDropZone.classList.remove('drag'));
+gasDropZone.addEventListener('drop', e => { e.preventDefault(); gasDropZone.classList.remove('drag'); handleGasFiles(e.dataTransfer.files); });
+
+function handleGasFiles(fl) {
+  for (const f of fl) {
+    if (f.type !== 'application/pdf') { gasLog('warn', 'Skipped non-PDF: ' + f.name); continue; }
+    if (gasFiles.find(x => x.name === f.name)) continue;
+    gasFiles.push({ file: f, name: f.name, status: 'pending', assigned_meter: 0 });
+  }
+  renderGasFileList();
+  document.getElementById('gas-analyze-btn').disabled = gasFiles.length === 0;
+}
+
+function renderGasFileList() {
+  const el = document.getElementById('gas-file-list');
+  if (gasFiles.length === 0) { el.innerHTML = ''; return; }
+  const meters = getGasMeterConfigs();
+  el.innerHTML = gasFiles.map((f, i) => '<div class="file-item"><span style="font-size:16px;">📄</span><span class="fi-name" title="' + f.name + '">' + f.name + '</span><select style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:3px 6px;font-size:11px;" onchange="gasFiles[' + i + '].assigned_meter=parseInt(this.value)">' + meters.map((m,mi) => '<option value="' + mi + '"' + (f.assigned_meter===mi?' selected':'') + '>' + m.name + '</option>').join('') + '</select><span class="fi-status status-' + f.status + '">' + f.status + '</span><button class="file-del" onclick="removeGasFile(' + i + ')">✕</button></div>').join('');
+}
+
+function removeGasFile(i) { gasFiles.splice(i,1); renderGasFileList(); document.getElementById('gas-analyze-btn').disabled = gasFiles.length === 0; }
+function clearGasAll() { gasFiles = []; renderGasFileList(); document.getElementById('gas-analyze-btn').disabled = true; }
+
+function getGasMeterConfigs() {
+  const configs = [];
+  document.querySelectorAll('.gas-meter-config').forEach(el => {
+    const inputs = el.querySelectorAll('input');
+    configs.push({ name: inputs[0].value || ('Gas Meter ' + (configs.length+1)), meter_num: inputs[1].value, account: inputs[2].value, provider: inputs[3].value });
+  });
+  return configs;
+}
+
+function addGasMeter() {
+  gasMeterCount++;
+  const div = document.createElement('div');
+  div.className = 'gas-meter-config';
+  div.dataset.meter = gasMeterCount - 1;
+  div.innerHTML = '<div style="border-top:1px solid var(--border);margin:12px 0 10px;padding-top:10px;font-size:11px;color:var(--muted);font-weight:600;">GAS METER ' + gasMeterCount + '</div><div class="meter-input"><label>Meter Name</label><input type="text" value="Natural Gas Meter #' + gasMeterCount + '"></div><div class="meter-input"><label>Meter #</label><input type="text" placeholder=""></div><div class="meter-input"><label>Account #</label><input type="text" placeholder=""></div><div class="meter-input"><label>Provider</label><input type="text" placeholder="PSE&G"></div>';
+  document.getElementById('gas-meter-configs').appendChild(div);
+  renderGasFileList();
+}
+
+function removeGasMeter() {
+  if (gasMeterCount <= 1) return;
+  const configs = document.getElementById('gas-meter-configs');
+  configs.removeChild(configs.lastElementChild);
+  gasMeterCount--;
+  renderGasFileList();
+}
+
+function gasLog(type, msg) {
+  const el = document.getElementById('gas-log');
+  const d = document.createElement('div');
+  d.className = 'log-entry log-' + type;
+  d.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+
+async function analyzeGasAll() {
+  const btn = document.getElementById('gas-analyze-btn');
+  btn.disabled = true;
+  const fill = document.getElementById('gas-progress-fill');
+  document.getElementById('gas-progress-wrap').style.display = 'block';
+  gasResults = {};
+  const meters = getGasMeterConfigs();
+  let done = 0;
+  for (let i = 0; i < gasFiles.length; i++) {
+    const f = gasFiles[i];
+    f.status = 'processing'; renderGasFileList();
+    gasLog('info', 'Processing: ' + f.name);
+    try {
+      const b64 = await toBase64(f.file);
+      const meterCfg = meters[f.assigned_meter] || meters[0];
+      const data = await extractGasBillData(b64, meterCfg);
+      if (!gasResults[meterCfg.name]) gasResults[meterCfg.name] = { meter: meterCfg, rows: [] };
+      gasResults[meterCfg.name].rows.push(data);
+      f.status = 'done';
+      gasLog('ok', 'Done ' + f.name + ': ' + data.therms + ' therms, $' + data.gas_total_charges);
+    } catch(err) {
+      f.status = 'error';
+      gasLog('err', 'Failed ' + f.name + ': ' + err.message);
+    }
+    done++;
+    fill.style.width = ((done / gasFiles.length) * 100) + '%';
+    renderGasFileList();
+  }
+  for (const key in gasResults) {
+    gasResults[key].rows.sort((a,b) => new Date(a.billing_date) - new Date(b.billing_date));
+  }
+  btn.disabled = false;
+  renderGasResults();
+  renderGasSummary();
+  gasLog('ok', 'Done. ' + done + ' gas bills processed.');
+}
+
+async function extractGasBillData(base64Pdf, meterCfg) {
+  const prompt = 'You are an expert at extracting data from natural gas utility bills. Extract ALL the following fields from this PSE&G (or similar utility) gas bill. Return ONLY a valid JSON object, no other text, no markdown.\n\nRequired fields:\n- billing_date: billing period start date, the EARLIER/older meter reading date (format: MM/DD/YYYY)\n- billing_period_end: billing period end date, the LATER/newer meter reading date (format: MM/DD/YYYY)\n- actual_reading: the meter reading value from the END of the billing period (numeric only)\n- therms: total therms used in the billing period (numeric, look for "Total gas you used" or "Converted to therms")\n- gas_delivery_charges: therm-based delivery charges ONLY — exclude the fixed monthly service charge (per-therm delivery + societal benefits only, numeric dollar amount)\n- gas_commodity_charges: gas supply/commodity cost per therm (numeric dollar amount, use 0 if not present)\n- fixed_customer_charge: the fixed monthly service charge only (flat monthly fee, numeric dollar amount)\n- gas_total_charges: grand total gas charges (numeric dollar amount)\n- days: number of days in billing period (numeric)\n\nMeter info: Meter #' + meterCfg.meter_num + ', Account #' + meterCfg.account + '\n\nReturn ONLY the JSON object. Use 0 for missing fields.';
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': getApiKey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514', max_tokens: 1000,
+      messages: [{ role: 'user', content: [
+        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64Pdf } },
+        { type: 'text', text: prompt }
+      ]}]
+    })
+  });
+  if (!resp.ok) { const e = await resp.text(); throw new Error('API ' + resp.status + ': ' + e); }
+  const out = await resp.json();
+  const text = out.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  return JSON.parse(text.replace(/```json|```/g,'').trim());
+}
+
+function renderGasResults() {
+  const keys = Object.keys(gasResults);
+  if (keys.length === 0) {
+    document.getElementById('gas-results-section').style.display = 'none';
+    document.getElementById('gas-empty-results').style.display = 'block';
+    return;
+  }
+  document.getElementById('gas-results-section').style.display = 'block';
+  document.getElementById('gas-empty-results').style.display = 'none';
+  const tabs = document.getElementById('gas-meter-tabs');
+  tabs.innerHTML = keys.map((k,i) => '<button class="meter-tab ' + (i===0?'active':'') + '" onclick="showGasMeterTab(\'' + k + '\',this)">' + k + '</button>').join('');
+  showGasMeterTab(keys[0]);
+}
+
+function showGasMeterTab(meterName, btn) {
+  document.querySelectorAll('#gas-meter-tabs .meter-tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const m = gasResults[meterName];
+  if (!m) return;
+  const cols = [
+    { key:'billing_date', label:'Billing Period Start', cls:'' },
+    { key:'actual_reading', label:'Billing End Date', cls:'' },
+    { key:'therms', label:'Therms', cls:'' },
+    { key:'gas_delivery_charges', label:'Gas Delivery Charges', cls:'col-pink' },
+    { key:'gas_commodity_charges', label:'Gas Commodity Charges', cls:'col-purple' },
+    { key:'fixed_customer_charge', label:'Fixed Customer Charge', cls:'col-black' },
+    { key:'gas_total_charges', label:'Gas Total Checksum', cls:'col-teal' },
+    { key:'cost_per_therm', label:'Cost / Therm', cls:'' },
+    { key:'days', label:'Days', cls:'' },
+    { key:'btu', label:'BTU', cls:'' }
+  ];
+  document.getElementById('gas-table-head').innerHTML = '<tr>' + cols.map(c => '<th class="' + c.cls + '">' + c.label + '</th>').join('') + '</tr>';
+  const moneyKeys = ['gas_delivery_charges','gas_commodity_charges','fixed_customer_charge','gas_total_charges'];
+  let rows = '';
+  const totals = {};
+  cols.forEach(c => totals[c.key] = 0);
+  m.rows.forEach(row => {
+    const netDelivery = parseFloat(row.gas_delivery_charges||0);
+    const cpt = parseFloat(row.therms) > 0 ? (parseFloat(row.gas_total_charges) / parseFloat(row.therms)).toFixed(4) : '-';
+    const btu = Math.round(parseFloat(row.therms||0) * 100000);
+    row.cost_per_therm = cpt; row.btu = btu;
+    rows += '<tr>' + cols.map(c => {
+      const v = row[c.key];
+      let disp = (v !== undefined && v !== null) ? v : '-';
+      if (moneyKeys.includes(c.key)) disp = '<span class="money">$' + parseFloat(v||0).toFixed(2) + '</span>';
+      else if (c.key === 'therms') disp = '<span class="kwh">' + parseFloat(v||0).toFixed(3) + '</span>';
+      else if (c.key === 'btu') disp = '<span class="num">' + Number(btu).toLocaleString() + '</span>';
+      else if (c.key === 'cost_per_therm') disp = '<span class="num">' + cpt + '</span>';
+      return '<td class="' + c.cls + '">' + disp + '</td>';
+    }).join('') + '</tr>';
+    ['gas_delivery_charges','gas_commodity_charges','fixed_customer_charge','gas_total_charges','therms','days'].forEach(k => { totals[k] = (totals[k]||0) + parseFloat(row[k]||0); });
+    totals.btu = (totals.btu||0) + btu;
+  });
+  rows += '<tr class="total-row"><td>TOTALS (' + m.rows.length + ' bills)</td><td>-</td><td class="kwh">' + totals.therms.toFixed(3) + '</td><td class="money col-pink">$' + totals.gas_delivery_charges.toFixed(2) + '</td><td class="money col-purple">$' + totals.gas_commodity_charges.toFixed(2) + '</td><td class="money col-black">$' + totals.fixed_customer_charge.toFixed(2) + '</td><td class="money col-teal">$' + totals.gas_total_charges.toFixed(2) + '</td><td>' + (totals.therms > 0 ? '$' + (totals.gas_total_charges/totals.therms).toFixed(4) : '-') + '</td><td>' + totals.days.toFixed(0) + '</td><td class="num">' + Number(totals.btu).toLocaleString() + '</td></tr>';
+  document.getElementById('gas-table-body').innerHTML = rows;
+}
+
+function renderGasSummary() {
+  const keys = Object.keys(gasResults);
+  let tt = 0, tc = 0, tb_count = 0;
+  keys.forEach(k => { gasResults[k].rows.forEach(r => { tt += parseFloat(r.therms||0); tc += parseFloat(r.gas_total_charges||0); tb_count++; }); });
+  document.getElementById('gas-summary-stats').innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div style="background:var(--bg3);border-radius:8px;padding:10px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Total Bills</div><div style="font-size:20px;font-weight:600;">' + tb_count + '</div></div><div style="background:var(--bg3);border-radius:8px;padding:10px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Total Therms</div><div style="font-size:20px;font-weight:600;color:var(--cyan)">' + tt.toFixed(3) + '</div></div><div style="background:var(--bg3);border-radius:8px;padding:10px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Total Cost</div><div style="font-size:20px;font-weight:600;color:var(--green)">$' + tc.toFixed(2) + '</div></div><div style="background:var(--bg3);border-radius:8px;padding:10px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Avg Cost/Therm</div><div style="font-size:20px;font-weight:600;color:var(--amber)">' + (tt > 0 ? '$' + (tc/tt).toFixed(4) : '-') + '</div></div></div>';
+}
+
+function clearGasResults() {
+  gasResults = {};
+  document.getElementById('gas-results-section').style.display = 'none';
+  document.getElementById('gas-empty-results').style.display = 'block';
+  document.getElementById('gas-summary-stats').innerHTML = 'No data yet.';
+}
+
+function exportGasExcel() {
+  const wb = XLSX.utils.book_new();
+  const colHeaders = ['Billing Period\nStart Date','Billing\nEnd Date','Therms','Gas\nDelivery\nCharges','Gas\nCommodity\nCharges','Fixed\nCustomer\nCharge','Gas Total\nChecksum','Cost/Therm','Days','BTU'];
+  const moneyFmt = '"$"#,##0.00';
+  const cpthFmt = '"$"#,##0.0000';
+  Object.entries(gasResults).forEach(([meterName, mData]) => {
+    const m = mData.meter;
+    const ws_data = [
+      ['Provider:', m.provider, '', '', '', 'NATURAL GAS METER', '', '', '', meterName],
+      ['Account #:', m.account, '', '', '', 'Meter #:', m.meter_num],
+      [],
+      colHeaders
+    ];
+    mData.rows.forEach(row => {
+      const cpt = parseFloat(row.therms) > 0 ? parseFloat(row.gas_total_charges) / parseFloat(row.therms) : 0;
+      const btu = Math.round(parseFloat(row.therms||0) * 100000);
+      ws_data.push([row.billing_date, row.actual_reading||'', parseFloat(row.therms)||0, parseFloat(row.gas_delivery_charges)||0, parseFloat(row.gas_commodity_charges)||0, parseFloat(row.fixed_customer_charge)||0, parseFloat(row.gas_total_charges)||0, parseFloat(cpt.toFixed(6)), parseFloat(row.days)||0, btu]);
+    });
+    const dataStart = 5, dataEnd = dataStart + mData.rows.length - 1;
+    ws_data.push(['TOTALS','',{f:'SUM(C'+dataStart+':C'+dataEnd+')'},{f:'SUM(D'+dataStart+':D'+dataEnd+')'},{f:'SUM(E'+dataStart+':E'+dataEnd+')'},{f:'SUM(F'+dataStart+':F'+dataEnd+')'},{f:'SUM(G'+dataStart+':G'+dataEnd+')'},{f:'IF(C'+(dataEnd+1)+'>0,G'+(dataEnd+1)+'/C'+(dataEnd+1)+',0)'},{f:'SUM(I'+dataStart+':I'+dataEnd+')'},{f:'SUM(J'+dataStart+':J'+dataEnd+')'}]);
+    const ws = XLSX.utils.aoa_to_sheet(ws_data);
+    ws['!cols'] = [{wch:18},{wch:12},{wch:10},{wch:14},{wch:14},{wch:12},{wch:14},{wch:10},{wch:6},{wch:14}];
+    const allRows = mData.rows.length + 1;
+    for (let r = 4; r < 4 + allRows; r++) {
+      const fmts = { D: moneyFmt, E: moneyFmt, F: moneyFmt, G: moneyFmt, H: cpthFmt, C: '#,##0.000', I: '#,##0', J: '#,##0' };
+      Object.entries(fmts).forEach(([col, fmt]) => { const ref = col+(r+1); if (ws[ref]) ws[ref].z = fmt; });
+    }
+    const hr = 3;
+    for (let c = 0; c < 10; c++) {
+      const ref = XLSX.utils.encode_cell({r:hr,c});
+      if (!ws[ref]) ws[ref] = {v: colHeaders[c]||'', t:'s'};
+      ws[ref].s = { font:{bold:true,color:{rgb:'000000'}}, fill:{fgColor:{rgb:'FFC000'}}, alignment:{wrapText:true,horizontal:'center',vertical:'center'} };
+    }
+    const colColors = {3:'FAD7A0',4:'F9E4B7',5:'D3D1C7',6:'C0DD97'};
+    mData.rows.forEach((_,ri) => {
+      Object.entries(colColors).forEach(([ci,color]) => {
+        const ref = XLSX.utils.encode_cell({r:hr+1+ri,c:parseInt(ci)});
+        if (ws[ref]) { ws[ref].s = ws[ref].s||{}; ws[ref].s.fill = {fgColor:{rgb:color}}; }
+      });
+    });
+    XLSX.utils.book_append_sheet(wb, ws, meterName.slice(0,31).replace(/[\\/*?[\]]/g,'-'));
+  });
+  const sumData = [['Meter','Bills','Total Therms','Total Cost','Avg Cost/Therm','Total BTU']];
+  Object.entries(gasResults).forEach(([name,m]) => {
+    const tt = m.rows.reduce((a,r)=>a+parseFloat(r.therms||0),0);
+    const tc = m.rows.reduce((a,r)=>a+parseFloat(r.gas_total_charges||0),0);
+    const tb = m.rows.reduce((a,r)=>a+Math.round(parseFloat(r.therms||0)*100000),0);
+    sumData.push([name,m.rows.length,tt,tc,tt>0?tc/tt:0,tb]);
+  });
+  const sumWs = XLSX.utils.aoa_to_sheet(sumData);
+  sumWs['!cols'] = [{wch:24},{wch:8},{wch:14},{wch:12},{wch:16},{wch:16}];
+  XLSX.utils.book_append_sheet(wb, sumWs, 'Gas Summary');
+  XLSX.writeFile(wb, 'Gas_Bill_Analysis_' + new Date().toISOString().slice(0,10) + '.xlsx');
+  gasLog('ok', 'Gas Excel downloaded.');
+}
+</script>
+</body>
+</html>
